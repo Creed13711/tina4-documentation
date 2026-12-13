@@ -217,5 +217,6 @@ it fronts" was false when I wrote it down. Nothing to ship for D.
 | # | Question | Why I did not decide it |
 | --- | --- | --- |
 | 6.5 | Firebird has no live server, so 3 Ruby rollback specs + the PHP Firebird paths are UNVERIFIED | Cannot verify without infrastructure |
+| 6.7 | **PHP Mongo cache does not fail-open per operation (idea 07 follow-on).** The other cache backends swallow a live backend error to stay fail-open (a failed get is a miss, a failed set a no-op); PHP's Mongo cache backend instead PROPAGATES the error to the caller. This is a gap in fail-open ITSELF, separate from idea 07's warning (which landed for Redis/Valkey across all four). Should PHP's Mongo cache be brought to the fail-open contract (log-loud + degrade, matching the session-layer policy), and does the same per-op warning then apply? | Found while scoping idea 07 across the four cache layers. Changing fail-open semantics alters behaviour against a live Mongo, so it is an explicit owner call, not something to fold silently into a warning-only change. |
 
 ## Status: banked, unreleased. Awaiting review.
