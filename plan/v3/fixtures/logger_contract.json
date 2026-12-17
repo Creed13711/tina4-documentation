@@ -1570,7 +1570,7 @@
       },
       "cases": [
         {
-          "id": "LOG-C01",
+          "id": "LOG-K01",
           "name": "caller depth override names the wrappers caller",
           "given": {
             "frozen_time": "$T0",
@@ -1588,7 +1588,7 @@
           "witness": "raw_sink_bytes"
         },
         {
-          "id": "LOG-C02",
+          "id": "LOG-K02",
           "name": "caller depth beyond the stack omits the function",
           "given": {
             "frozen_time": "$T0",
@@ -1603,6 +1603,97 @@
           "then": {
             "function_absent": true,
             "error": null
+          },
+          "witness": "raw_sink_bytes"
+        },
+        {
+          "id": "LOG-K03",
+          "name": "a wrapper method named like a log method is not a logger frame",
+          "given": {
+            "frozen_time": "$T0",
+            "format": "json",
+            "caller": true,
+            "levels_back": 1,
+            "call_shape": "take_a_chance -> AppLog.info (a wrapper method itself NAMED info) -> event method with levels_back=1; own frames are found by module/file/class, not by function name, so the wrapper is skipped exactly once and its caller is named"
+          },
+          "when": {
+            "operation": "info"
+          },
+          "then": {
+            "function": "take_a_chance"
+          },
+          "witness": "raw_sink_bytes"
+        },
+        {
+          "id": "LOG-K04",
+          "name": "an application function named like a log method is still stamped",
+          "given": {
+            "frozen_time": "$T0",
+            "format": "json",
+            "caller": true,
+            "levels_back": 0,
+            "call_shape": "an application function itself NAMED error calls the event method directly; it must be named, not skipped as though it were a logger frame"
+          },
+          "when": {
+            "operation": "info"
+          },
+          "then": {
+            "function": "error"
+          },
+          "witness": "raw_sink_bytes"
+        },
+        {
+          "id": "LOG-K05",
+          "name": "caller depth counts several real wrapper frames",
+          "given": {
+            "frozen_time": "$T0",
+            "format": "json",
+            "caller": true,
+            "levels_back": 3,
+            "call_shape": "gimme -> w3 -> w2 -> w1 (each a real application frame) -> event method with levels_back=3; three application frames are skipped and the outermost is named"
+          },
+          "when": {
+            "operation": "info"
+          },
+          "then": {
+            "function": "gimme"
+          },
+          "witness": "raw_sink_bytes"
+        },
+        {
+          "id": "LOG-K06",
+          "name": "a negative caller depth names the direct caller",
+          "given": {
+            "frozen_time": "$T0",
+            "format": "json",
+            "caller": true,
+            "levels_back": -3,
+            "call_shape": "super_trouper -> event method with levels_back=-3; a non-positive depth is treated as 0 and the direct caller is named, never dropped"
+          },
+          "when": {
+            "operation": "info"
+          },
+          "then": {
+            "function": "super_trouper"
+          },
+          "witness": "raw_sink_bytes"
+        },
+        {
+          "id": "LOG-K07",
+          "name": "a context field named levels_back stays data",
+          "given": {
+            "frozen_time": "$T0",
+            "format": "json",
+            "caller": true,
+            "call_shape": "dancing_queen -> event method with a CONTEXT field {levels_back: 7}; the field must not shift the frame and must survive as data, since the depth override is a reserved argument only"
+          },
+          "when": {
+            "operation": "info",
+            "context": { "levels_back": 7 }
+          },
+          "then": {
+            "function": "dancing_queen",
+            "context": { "levels_back": 7 }
           },
           "witness": "raw_sink_bytes"
         }

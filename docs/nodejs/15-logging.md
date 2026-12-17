@@ -324,3 +324,39 @@ Calling `Log.debug()` on every database row in a loop adds up.
 In development, you might expect to see debug output and see nothing.
 
 **Fix:** Set `TINA4_LOG_LEVEL=debug` in your `.env` file. Check the value with `Log.debug("Log level check", {})` -- if it appears, debug logging is active.
+
+---
+
+## 11. Naming the Calling Function (TINA4_LOG_FUNC)
+
+Turn `TINA4_LOG_FUNC` on and every entry also records the function that logged it, under a `function` field:
+
+```bash
+TINA4_LOG_FUNC=true
+```
+
+```json
+{"timestamp": "...", "level": "INFO", "message": "Order created", "function": "createOrder"}
+```
+
+It is off by default and accepts only the literal tokens `true` or `false`.
+
+The logger walks past its own frames to find the function that called it, so the name you see is your code, never `Log.info`. It finds its own frames by file, not by their name, so a helper of yours that happens to be called `info` or `error` is still named like any other function.
+
+### Logging wrappers and `levelsBack`
+
+When you wrap the logger in a helper of your own, the function recorded would be the wrapper, not the code that called it. `Log.info` takes a trailing `levelsBack` argument (after the message and context) to climb past your own wrapper frames and name the real caller instead:
+
+```ts
+import { Log } from "@tina4stack/tina4-nodejs";
+
+function audit(message: string, context: Record<string, unknown> = {}) {
+  Log.info(message, context, 1);   // name audit()'s caller, not audit
+}
+
+function placeOrder() {
+  audit("order placed");           // function is recorded as "placeOrder"
+}
+```
+
+`levelsBack` counts the extra application frames to skip above the direct caller. Its default of `0` is the original behaviour. A value past the top of the stack leaves the `function` field off rather than throwing, and a non-integer or non-positive value names the direct caller. A context field you happen to call `levels_back` is still logged as ordinary context: the override is the separate trailing argument, never read from the context object.

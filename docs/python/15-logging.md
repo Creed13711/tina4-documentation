@@ -113,11 +113,13 @@ Enable rotation by size:
 
 ```bash
 TINA4_LOG_FILE=logs/app.log
-TINA4_LOG_MAX_SIZE=10485760
-TINA4_LOG_KEEP=5
+TINA4_LOG_ROTATE_SIZE=10485760
+TINA4_LOG_ROTATE_KEEP=5
 ```
 
-`TINA4_LOG_MAX_SIZE=10485760` rotates the log file when it reaches 10 MB. `TINA4_LOG_KEEP=5` keeps the five most recent rotated files before deleting the oldest. These settings cap total log storage at roughly 50 MB.
+`TINA4_LOG_ROTATE_SIZE=10485760` rotates the log file when it reaches 10 MB (the value is in bytes, and must be at least 1024). `TINA4_LOG_ROTATE_KEEP=5` keeps the five most recent rotated files before deleting the oldest; it defaults to 5. These settings cap total log storage at roughly 50 MB.
+
+(The old `TINA4_LOG_MAX_SIZE` and `TINA4_LOG_KEEP` names were removed: setting either now stops configuration with an error that points you at `TINA4_LOG_ROTATE_SIZE` and `TINA4_LOG_ROTATE_KEEP`.)
 
 Rotated files are named `app.log.1`, `app.log.2`, and so on.
 
@@ -208,14 +210,14 @@ TINA4_LOG_FILE=
 # .env.staging
 TINA4_LOG_LEVEL=INFO
 TINA4_LOG_FILE=logs/staging.log
-TINA4_LOG_MAX_SIZE=10485760
-TINA4_LOG_KEEP=3
+TINA4_LOG_ROTATE_SIZE=10485760
+TINA4_LOG_ROTATE_KEEP=3
 
 # .env.production
 TINA4_LOG_LEVEL=WARNING
 TINA4_LOG_FILE=logs/app.log
-TINA4_LOG_MAX_SIZE=52428800
-TINA4_LOG_KEEP=10
+TINA4_LOG_ROTATE_SIZE=52428800
+TINA4_LOG_ROTATE_KEEP=10
 ```
 
 Development logs everything to stdout. Staging logs info and above to a rotating file. Production only logs warnings and errors to a large rotating file kept for 10 rotations.
@@ -364,12 +366,46 @@ async def get_shop_order(request, response):
 
 ### 3. Log file grows without rotation
 
-**Problem:** `TINA4_LOG_FILE` is set but `TINA4_LOG_MAX_SIZE` is not. The log file grows until the disk is full.
+**Problem:** `TINA4_LOG_FILE` is set but `TINA4_LOG_ROTATE_SIZE` is not. The log file grows until the disk is full.
 
-**Fix:** Always set `TINA4_LOG_MAX_SIZE` and `TINA4_LOG_KEEP` alongside `TINA4_LOG_FILE` in production.
+**Fix:** Always set `TINA4_LOG_ROTATE_SIZE` and `TINA4_LOG_ROTATE_KEEP` alongside `TINA4_LOG_FILE` in production.
 
 ### 4. Forgetting to log exceptions
 
 **Problem:** A route returns 500 but there is no log entry explaining why.
 
 **Fix:** Wrap the handler body in `try/except`. Log the exception with `Log.error(..., error=str(exc), traceback=traceback.format_exc())` before returning the 500 response.
+
+---
+
+## 13. Naming the Calling Function (TINA4_LOG_FUNC)
+
+Turn `TINA4_LOG_FUNC` on and every entry also records the function that logged it, under a `function` field:
+
+```bash
+TINA4_LOG_FUNC=true
+```
+
+```json
+{"timestamp": "...", "level": "INFO", "message": "Order created", "function": "create_order"}
+```
+
+It is off by default and accepts only the literal tokens `true` or `false`.
+
+The logger walks past its own frames to find the function that called it, so the name you see is your code, never `Log.info`. It finds its own frames by module, not by their name, so a helper of yours that happens to be called `info` or `error` is still named like any other function.
+
+### Logging wrappers and `levels_back`
+
+When you wrap the logger in a helper of your own, the function recorded would be the wrapper, not the code that called it. Pass `levels_back` to climb past your own wrapper frames and name the real caller instead:
+
+```python
+from tina4_python.debug import Log
+
+def audit(message, **context):
+    Log.info(message, levels_back=1, **context)   # name audit()'s caller, not audit
+
+def place_order():
+    audit("order placed")                          # function is recorded as "place_order"
+```
+
+`levels_back` counts the extra application frames to skip above the direct caller. Its default of `0` is the original behaviour. A value past the top of the stack leaves the `function` field off rather than raising, and a non-positive value names the direct caller. A context field you happen to call `levels_back` is still logged as ordinary context: the override is a reserved argument, read separately from the context map.

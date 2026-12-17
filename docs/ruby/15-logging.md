@@ -224,3 +224,37 @@ Set `TINA4_LOG_LEVEL=info` in production. Debug output at scale produces million
 ### 4. Logging an error does not exit
 
 `Tina4::Log.error(...)` logs at the error level but does not call `exit`. Call `abort` or `Process.exit(1)` explicitly after logging an unrecoverable condition.
+
+---
+
+## 13. Naming the Calling Method (TINA4_LOG_FUNC)
+
+Turn `TINA4_LOG_FUNC` on and every entry also records the method that logged it, under a `function` field:
+
+```bash
+TINA4_LOG_FUNC=true
+```
+
+```json
+{"timestamp": "...", "level": "INFO", "message": "Order created", "function": "create_order"}
+```
+
+It is off by default and accepts only the literal tokens `true` or `false`.
+
+The logger walks past its own frames to find the method that called it, so the name you see is your code, never `Tina4::Log.info`. It finds its own frames by file, not by their name, so a method of yours that happens to be called `info` or `error` is still named like any other method.
+
+### Logging wrappers and `levels_back`
+
+When you wrap the logger in a helper of your own, the method recorded would be the wrapper, not the code that called it. Pass the `levels_back` keyword to climb past your own wrapper frames and name the real caller instead:
+
+```ruby
+def audit(message, context = {})
+  Tina4::Log.info(message, context, levels_back: 1)   # name audit's caller, not audit
+end
+
+def place_order
+  audit("order placed")                                # function is recorded as "place_order"
+end
+```
+
+`levels_back` counts the extra application frames to skip above the direct caller. Its default of `0` is the original behaviour. A value past the top of the stack leaves the `function` field off rather than raising, and a non-integer or non-positive value names the direct caller. A context field you happen to call `levels_back` is still logged as ordinary context: the override is the separate keyword, never read from the context hash.

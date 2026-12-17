@@ -149,11 +149,11 @@ generated setting does not depend on a constant registry.
 
 #### Shared-fixture result
 
-`fixtures/logger_contract.json` now contains 59 unique language-neutral cases
-across eight invariants, with native inputs, exact event outputs, sink bytes,
+`fixtures/logger_contract.json` now contains 66 unique language-neutral cases
+across nine invariants, with native inputs, exact event outputs, sink bytes,
 file trees, errors, reset state and mutation witnesses. Its SHA-1 is
-`1aca82f6e0309f17eb11313334abacf2184509c8`. The generic fixture audit reports
-all eight invariants as owed and zero broken. This is honest: no framework runner
+`2d3f7d1bdd54cec39e9318dc1ac55c21089c544c`. The generic fixture audit reports
+all nine invariants as owed and zero broken. This is honest: no framework runner
 executes the cases yet. Each future runner must discover every ID exactly once.
 
 ### Normative vanilla implementation plan for structured logging (3.14)

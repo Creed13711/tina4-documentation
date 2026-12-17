@@ -311,3 +311,17 @@ Standing rule: when the frameworks differ and no ADR or owner decision settles i
   require a token, as `secure` routes do, and route lists and Swagger report that. The default stays
   false, with no behaviour change. ADR-0094 decision 7 amendment (2026-12-05);
   `autocrud_contract.json` `autocrud-secure-reads-is-opt-in`.
+
+## Point 02 - 2026-12-07 (logger caller-depth, approved by the owner)
+
+- Logger caller-depth override (feature 2, `levels_back`) - APPROVED 2026-12-07: when caller capture
+  is on (`TINA4_LOG_FUNC`), a logging wrapper may pass a caller-depth override so the log names its
+  OWN caller, not the wrapper. `levels_back` (Python/Ruby keyword, PHP named argument, Node trailing
+  positional); default `0` is the original behaviour, a non-positive value names the direct caller, a
+  depth past the top of the stack omits the function rather than raising, and a context field named
+  `levels_back` stays ordinary context. Additive and backward-compatible, so it supersedes no
+  decision. 2026-12 review FIX (approved in the same round): the logger finds its OWN frames by module
+  (Python) / file (Ruby, Node) / class (PHP), never by function name, so an application wrapper itself
+  named `info`/`error` is no longer mistaken for a logger frame, and the override is validated as an
+  integer. `logger_contract.json` invariant `logger-caller-depth` (cases LOG-K01..K07), proven in all
+  four frameworks with real-file conformance tests.
